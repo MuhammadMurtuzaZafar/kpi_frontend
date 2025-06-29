@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KPI Management System</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f0f 0%, #515052 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #1a1a1a;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2d2d2d 0%, #404040 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+            background: #1a1a1a;
+        }
+
+        .actions {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #404040 0%, #606060 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 16px;
+            transition: transform 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(135deg, #505050 0%, #707070 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+        }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, #047857 0%, #059669 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: linear-gradient(135deg, #b45309 0%, #d97706 100%);
+        }
+
+        .kpi-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #2d2d2d;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .kpi-table th,
+        .kpi-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #404040;
+            color: #e5e7eb;
+        }
+
+        .kpi-table th {
+            background: #404040;
+            font-weight: 600;
+            color: #f9fafb;
+        }
+
+        .kpi-table tr:hover {
+            background: #353535;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-automated {
+            background: #065f46;
+            color: #d1fae5;
+        }
+
+        .status-manual {
+            background: #991b1b;
+            color: #fee2e2;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #9ca3af;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+        }
+
+        .modal-content {
+            background-color: #2d2d2d;
+            margin: 3% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 1000px;
+            max-height: 90vh;
+            overflow-y: auto;
+            color: #e5e7eb;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #404040;
+        }
+
+        .close {
+            color: #9ca3af;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #f9fafb;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #f9fafb;
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #404040;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #1a1a1a;
+            color: #e5e7eb;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #606060;
+            background: #2d2d2d;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .rules-section {
+            border: 2px dashed #404040;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            background: #1a1a1a;
+        }
+
+        .rule-item {
+            background: #2d2d2d;
+            border: 1px solid #404040;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .rule-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #404040;
+        }
+
+        .condition-item {
+            background: #1a1a1a;
+            border: 1px solid #404040;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+
+        .condition-row {
+            display: grid;
+            grid-template-columns: 2fr 2fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .rule-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .condition-row {
+                grid-template-columns: 1fr;
+                gap: 5px;
+            }
+            
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>KPI Management System</h1>
+            <p>Create and manage multiple KPIs with scoring rules</p>
+        </div>
+
+        <div class="content">
+            <div class="actions">
+                <button class="btn" onclick="showAddKpiModal()">Add KPI</button>
+                <button class="btn btn-success" onclick="extractJSON()">Extract JSON</button>
+                <button class="btn btn-warning" onclick="uploadJSON()">Upload JSON</button>
+            </div>
+
+            <input type="file" id="jsonFileInput" accept=".json" style="display: none;" onchange="handleFileUpload(event)">
+
+            <div id="kpi-table-container">
+                <table class="kpi-table" id="kpi-table">
+                    <thead>
+                        <tr>
+                            <th>KPI Name</th>
+                            <th>Measure</th>
+                            <th>Data Source</th>
+                            <th>Frequency</th>
+                            <th>Weightage</th>
+                            <th>Status</th>
+                            <th>Rules Count</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="kpi-tbody">
+                        <tr>
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <h3>No KPIs Added Yet</h3>
+                                    <p>Click "Add KPI" to create your first KPI</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add KPI Modal -->
+    <div id="addKpiModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add New KPI</h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            
+            <form id="kpi-form">
+                <div class="form-group">
+                    <label for="kpi_name">KPI Name *</label>
+                    <input type="text" id="kpi_name" required placeholder="Enter KPI name">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="department">Department *</label>
+                        <input type="text" id="department" value="Product Development" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="level2">Level-2 *</label>
+                        <select id="level2" required>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="measure">Measure *</label>
+                        <select id="measure" required>
+                            <option value="Count" selected>Count</option>
+                            <option value="Percentage">Percentage</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="data_source">Data Source *</label>
+                        <input type="text" id="data_source" value="TFS" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="index_name">Index Name *</label>
+                        <input type="text" id="index_name" value="task_insights_index" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="frequency">Frequency *</label>
+                        <select id="frequency" required>
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly" selected>Monthly</option>
+                            <option value="quarterly">Quarterly</option>
+                            <option value="yearly">Yearly</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="kpi_weightage">KPI Weightage *</label>
+                        <input type="number" id="kpi_weightage" value="4"  required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="default_score">Default Score *</label>
+                        <input type="text" id="default_score" value="5" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="formula_calculation">Formula/Calculation</label>
+                    <textarea id="formula_calculation" rows="3" placeholder="Enter formula or calculation"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="is_automated" checked>
+                        <label for="is_automated">Is Automated</label>
+                    </div>
+                </div>
+
+                <div class="rules-section">
+                    <h3>Scoring Rules</h3>
+                    <button type="button" class="btn" onclick="addRule()">Add New Rule</button>
+                    <div id="rules-container">
+                        <p>No scoring rules added yet.</p>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-danger" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-success">Add to List</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let kpiList = [];
+        let ruleCounter = 1;
+        let conditionCounter = 1;
+
+        function showAddKpiModal() {
+            document.getElementById('addKpiModal').style.display = 'block';
+            resetForm();
+        }
+
+        function closeModal() {
+            document.getElementById('addKpiModal').style.display = 'none';
+            resetForm();
+        }
+
+        function resetForm() {
+            document.getElementById('kpi-form').reset();
+            document.getElementById('department').value = 'Product Development';
+            document.getElementById('level2').value = '1';
+            document.getElementById('measure').value = 'Count';
+            document.getElementById('data_source').value = 'TFS';
+            document.getElementById('index_name').value = 'task_insights_index';
+            document.getElementById('frequency').value = 'monthly';
+            document.getElementById('kpi_weightage').value = '4';
+            document.getElementById('default_score').value = '5';
+            document.getElementById('formula_calculation').value = '';
+            document.getElementById('is_automated').checked = true;
+            
+            // Reset rules
+            document.getElementById('rules-container').innerHTML = '<p>No scoring rules added yet.</p>';
+            ruleCounter = 1;
+            conditionCounter = 1;
+        }
+
+        function addRule() {
+            const rulesContainer = document.getElementById('rules-container');
+            rulesContainer.querySelector('p')?.remove();
+            
+            const ruleHtml = `
+                <div class="rule-item" data-rule-id="${ruleCounter}">
+                    <div class="rule-header">
+                        <h4>Rule ${ruleCounter}</h4>
+                        <div class="rule-actions">
+                            <button type="button" class="btn" onclick="addCondition(${ruleCounter})">Add Condition</button>
+                            <button type="button" class="btn btn-danger" onclick="removeRule(${ruleCounter})">Remove Rule</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Score</label>
+                        <input type="number" class="rule-score" value="5" min="1" max="5">
+                    </div>
+                    <div class="conditions-container">
+                        <p>No conditions added yet.</p>
+                    </div>
+                </div>
+            `;
+            
+            rulesContainer.insertAdjacentHTML('beforeend', ruleHtml);
+            ruleCounter++;
+        }
+
+        function addCondition(ruleId) {
+            const ruleItem = document.querySelector(`.rule-item[data-rule-id="${ruleId}"]`);
+            const conditionsContainer = ruleItem.querySelector('.conditions-container');
+            conditionsContainer.querySelector('p')?.remove();
+            
+            const conditionHtml = `
+                <div class="condition-item" data-condition-id="${conditionCounter}">
+                    <div class="condition-row">
+                        <div class="form-group">
+                            <label>Field Name</label>
+                            <input type="text" class="field-name" value="MidSevBugs">
+                        </div>
+                        <div class="form-group">
+                            <label>Field Lookup</label>
+                            <input type="text" class="field-lookup" placeholder="Enter field lookup">
+                        </div>
+                        <div class="form-group">
+                            <label>Condition</label>
+                            <select class="condition-operator">
+                                <option value="=">=</option>
+                                <option value="<=" selected><=</option>
+                                <option value="<"><</option>
+                                <option value=">">></option>
+                                <option value=">=">>=</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Value</label>
+                            <input type="text" class="condition-value" value="10">
+                        </div>
+                        <button type="button" class="btn btn-danger" onclick="removeCondition(${ruleId}, ${conditionCounter})">Remove</button>
+                    </div>
+                </div>
+            `;
+            
+            conditionsContainer.insertAdjacentHTML('beforeend', conditionHtml);
+            conditionCounter++;
+        }
+
+        function removeRule(ruleId) {
+            document.querySelector(`.rule-item[data-rule-id="${ruleId}"]`).remove();
+            
+            // Show empty state if no rules left
+            const rulesContainer = document.getElementById('rules-container');
+            if (rulesContainer.querySelectorAll('.rule-item').length === 0) {
+                rulesContainer.innerHTML = '<p>No scoring rules added yet.</p>';
+            }
+        }
+
+        function removeCondition(ruleId, conditionId) {
+            document.querySelector(`.rule-item[data-rule-id="${ruleId}"] .condition-item[data-condition-id="${conditionId}"]`).remove();
+            
+            // Show empty state if no conditions left in this rule
+            const ruleItem = document.querySelector(`.rule-item[data-rule-id="${ruleId}"]`);
+            if (ruleItem.querySelectorAll('.condition-item').length === 0) {
+                ruleItem.querySelector('.conditions-container').innerHTML = '<p>No conditions added yet.</p>';
+            }
+        }
+
+        function addKPI() {
+            const kpiData = {
+                kpi_weightage: parseInt(document.getElementById('kpi_weightage').value),
+                measure: document.getElementById('measure').value,
+                KpiName: document.getElementById('kpi_name').value,
+                data_source: document.getElementById('data_source').value,
+                index_name: document.getElementById('index_name').value,
+                frequency: document.getElementById('frequency').value,
+                is_automated: document.getElementById('is_automated').checked,
+                default_score: document.getElementById('default_score').value,
+                department: document.getElementById('department').value,
+                level2: parseInt(document.getElementById('level2').value),
+                formula_calculation: document.getElementById('formula_calculation').value,
+                ScoreRules: []
+            };
+
+            // Collect rules
+            document.querySelectorAll('.rule-item').forEach((ruleItem, index) => {
+                const rule = {
+                    rule_id: index + 1,
+                    Score: parseInt(ruleItem.querySelector('.rule-score').value),
+                    Conditions: []
+                };
+
+                ruleItem.querySelectorAll('.condition-item').forEach(conditionItem => {
+                    const condition = {
+                        condition_id: parseInt(conditionItem.dataset.conditionId),
+                        condition: conditionItem.querySelector('.condition-operator').value,
+                        value: conditionItem.querySelector('.condition-value').value,
+                        FieldName: conditionItem.querySelector('.field-name').value,
+                        FieldLookup: conditionItem.querySelector('.field-lookup').value
+                    };
+                    rule.Conditions.push(condition);
+                });
+
+                if (rule.Conditions.length > 0) {
+                    kpiData.ScoreRules.push(rule);
+                }
+            });
+
+            kpiList.push(kpiData);
+            updateKPITable();
+            closeModal();
+            alert("KPI added successfully!");
+        }
+
+        function updateKPITable() {
+            const tbody = document.getElementById('kpi-tbody');
+            
+            if (kpiList.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8">
+                            <div class="empty-state">
+                                <h3>No KPIs Added Yet</h3>
+                                <p>Click "Add KPI" to create your first KPI</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = kpiList.map((kpi, index) => `
+                <tr>
+                    <td>${kpi.KpiName}</td>
+                    <td>${kpi.measure}</td>
+                    <td>${kpi.data_source}</td>
+                    <td>${kpi.frequency}</td>
+                    <td>${kpi.kpi_weightage}</td>
+                    <td><span class="status-badge ${kpi.is_automated ? 'status-automated' : 'status-manual'}">${kpi.is_automated ? 'Automated' : 'Manual'}</span></td>
+                    <td>${kpi.ScoreRules.length}</td>
+                    <td>
+                        <button class="btn btn-danger" onclick="removeKPI(${index})">Remove</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function removeKPI(index) {
+            if (confirm('Are you sure you want to remove this KPI?')) {
+                kpiList.splice(index, 1);
+                updateKPITable();
+            }
+        }
+
+        function extractJSON() {
+            if (kpiList.length === 0) {
+                alert('No KPIs to extract. Please add some KPIs first.');
+                return;
+            }
+
+            const jsonData = JSON.stringify(kpiList, null, 2);
+            const blob = new Blob([jsonData], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'kpi_data.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('JSON file extracted successfully!');
+        }
+
+        function uploadJSON() {
+            document.getElementById('jsonFileInput').click();
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const jsonData = e.target.result;
+                        const kpiData = JSON.parse(jsonData);
+                        
+                        // Validate that it's an array of KPI objects
+                        if (Array.isArray(kpiData)) {
+                            kpiList = kpiData;
+                            updateKPITable();
+                            alert('KPIs uploaded successfully!');
+                        } else {
+                            alert('Invalid JSON format. Please upload a valid KPI JSON file.');
+                        }
+                    } catch (error) {
+                        alert('Error reading JSON file. Please make sure it\'s a valid JSON format.');
+                        console.error('JSON parsing error:', error);
+                    }
+                };
+                reader.onerror = function() {
+                    alert('Error reading file. Please try again.');
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        // Event listeners
+        document.getElementById('kpi-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            addKPI();
+        });
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('addKpiModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html> 
