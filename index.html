@@ -369,6 +369,11 @@
                     <input type="text" id="kpi_name" required placeholder="Enter KPI name">
                 </div>
                 
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" rows="2" placeholder="Enter KPI description"></textarea>
+                </div>
+                
                 <div class="form-row">
                     <div class="form-group">
                         <label for="department">Department *</label>
@@ -475,10 +480,16 @@
         function closeModal() {
             document.getElementById('addKpiModal').style.display = 'none';
             resetForm();
+            // Reset modal to add mode
+            document.querySelector('.modal-header h2').textContent = 'Add New KPI';
+            const submitBtn = document.querySelector('.modal-actions .btn-success');
+            submitBtn.textContent = 'Add to List';
+            submitBtn.onclick = null; // Remove custom onclick to use form submit
         }
 
         function resetForm() {
             document.getElementById('kpi-form').reset();
+            document.getElementById('description').value = '';
             document.getElementById('department').value = 'Product Development';
             document.getElementById('level2').value = '1';
             document.getElementById('measure').value = 'Count';
@@ -587,6 +598,7 @@
                 kpi_weightage: parseInt(document.getElementById('kpi_weightage').value),
                 measure: document.getElementById('measure').value,
                 KpiName: document.getElementById('kpi_name').value,
+                description: document.getElementById('description').value,
                 data_source: document.getElementById('data_source').value,
                 index_name: document.getElementById('index_name').value,
                 frequency: document.getElementById('frequency').value,
@@ -655,10 +667,125 @@
                     <td><span class="status-badge ${kpi.is_automated ? 'status-automated' : 'status-manual'}">${kpi.is_automated ? 'Automated' : 'Manual'}</span></td>
                     <td>${kpi.ScoreRules.length}</td>
                     <td>
+                        <button class="btn" onclick="editKPI(${index})">Edit</button>
                         <button class="btn btn-danger" onclick="removeKPI(${index})">Remove</button>
                     </td>
                 </tr>
             `).join('');
+        }
+
+        function editKPI(index) {
+            const kpi = kpiList[index];
+            
+            // Populate the modal with existing KPI data
+            document.getElementById('kpi_name').value = kpi.KpiName || '';
+            document.getElementById('description').value = kpi.description || '';
+            document.getElementById('department').value = kpi.department || 'Product Development';
+            document.getElementById('level2').value = kpi.level2 || 1;
+            document.getElementById('measure').value = kpi.measure || 'Count';
+            document.getElementById('data_source').value = kpi.data_source || 'TFS';
+            document.getElementById('index_name').value = kpi.index_name || 'task_insights_index';
+            document.getElementById('frequency').value = kpi.frequency || 'monthly';
+            document.getElementById('kpi_weightage').value = kpi.kpi_weightage || 4;
+            document.getElementById('default_score').value = kpi.default_score || '5';
+            document.getElementById('formula_calculation').value = kpi.formula_calculation || '';
+            document.getElementById('is_automated').checked = kpi.is_automated || false;
+            
+            // Load existing rules
+            loadRulesToModal(kpi.ScoreRules);
+            
+            // Show modal in edit mode
+            document.getElementById('addKpiModal').style.display = 'block';
+            document.querySelector('.modal-header h2').textContent = 'Edit KPI';
+            
+            // Change the submit button to update mode
+            const submitBtn = document.querySelector('.modal-actions .btn-success');
+            submitBtn.textContent = 'Update KPI';
+            submitBtn.onclick = function(e) {
+                e.preventDefault();
+                updateKPI(index);
+            };
+        }
+
+        function loadRulesToModal(scoreRules) {
+            const rulesContainer = document.getElementById('rules-container');
+            rulesContainer.innerHTML = '<p>No scoring rules added yet.</p>';
+            ruleCounter = 1;
+            conditionCounter = 1;
+            
+            if (scoreRules && scoreRules.length > 0) {
+                rulesContainer.innerHTML = '';
+                scoreRules.forEach(rule => {
+                    addRule();
+                    const currentRuleId = ruleCounter - 1;
+                    const ruleItem = document.querySelector(`.rule-item[data-rule-id="${currentRuleId}"]`);
+                    
+                    // Set rule score
+                    ruleItem.querySelector('.rule-score').value = rule.Score;
+                    
+                    // Add conditions
+                    if (rule.Conditions && rule.Conditions.length > 0) {
+                        rule.Conditions.forEach(condition => {
+                            addCondition(currentRuleId);
+                            const currentConditionId = conditionCounter - 1;
+                            const conditionItem = ruleItem.querySelector(`.condition-item[data-condition-id="${currentConditionId}"]`);
+                            
+                            conditionItem.querySelector('.field-name').value = condition.FieldName || '';
+                            conditionItem.querySelector('.field-lookup').value = condition.FieldLookup || '';
+                            conditionItem.querySelector('.condition-operator').value = condition.condition || '<=';
+                            conditionItem.querySelector('.condition-value').value = condition.value || '';
+                        });
+                    }
+                });
+            }
+        }
+
+        function updateKPI(index) {
+            const kpiData = {
+                kpi_weightage: parseInt(document.getElementById('kpi_weightage').value),
+                measure: document.getElementById('measure').value,
+                KpiName: document.getElementById('kpi_name').value,
+                description: document.getElementById('description').value,
+                data_source: document.getElementById('data_source').value,
+                index_name: document.getElementById('index_name').value,
+                frequency: document.getElementById('frequency').value,
+                is_automated: document.getElementById('is_automated').checked,
+                default_score: document.getElementById('default_score').value,
+                department: document.getElementById('department').value,
+                level2: parseInt(document.getElementById('level2').value),
+                formula_calculation: document.getElementById('formula_calculation').value,
+                ScoreRules: []
+            };
+
+            // Collect rules
+            document.querySelectorAll('.rule-item').forEach((ruleItem, ruleIndex) => {
+                const rule = {
+                    rule_id: ruleIndex + 1,
+                    Score: parseInt(ruleItem.querySelector('.rule-score').value),
+                    Conditions: []
+                };
+
+                ruleItem.querySelectorAll('.condition-item').forEach(conditionItem => {
+                    const condition = {
+                        condition_id: parseInt(conditionItem.dataset.conditionId),
+                        condition: conditionItem.querySelector('.condition-operator').value,
+                        value: conditionItem.querySelector('.condition-value').value,
+                        FieldName: conditionItem.querySelector('.field-name').value,
+                        FieldLookup: conditionItem.querySelector('.field-lookup').value
+                    };
+                    rule.Conditions.push(condition);
+                });
+
+                if (rule.Conditions.length > 0) {
+                    kpiData.ScoreRules.push(rule);
+                }
+            });
+
+            // Update the KPI at the specified index
+            kpiList[index] = kpiData;
+            updateKPITable();
+            closeModal();
+            alert("KPI updated successfully!");
         }
 
         function removeKPI(index) {
